@@ -1,0 +1,22 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Protected presentation</title>
+<style>html,body{height:100%;margin:0;background:#0B2F40;color:#e8f1f4;font:16px -apple-system,"Helvetica Neue",Arial,sans-serif}
+form{position:absolute;inset:0;margin:auto;width:320px;height:200px;text-align:center}
+h1{font-size:20px;font-weight:600;margin:0 0 6px}p{color:#8fb3c0;font-size:13px;margin:0 0 18px}
+input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:8px;border:1px solid #2a5a6e;background:#06202e;color:#fff;font-size:16px;outline:none}
+input:focus{border-color:#41AEBD}button{margin-top:10px;width:100%;padding:11px;border:0;border-radius:8px;background:#41AEBD;color:#06202e;font-size:15px;font-weight:600;cursor:pointer}
+#m{height:18px;margin-top:10px;font-size:13px;color:#FCB11C}</style></head><body>
+<form id="f"><h1>Protected presentation</h1><p>Enter the password to open it.</p>
+<input id="p" type="password" autocomplete="current-password" autofocus aria-label="Password"><button>Open</button><div id="m"></div></form>
+<script>
+const SALT=Uint8Array.from(atob('pzLcMCb13vkWN9Y3eQoABA=='),c=>c.charCodeAt(0)),ITER=600000,N=36,m=document.getElementById('m');
+async function dec(key,buf){const b=new Uint8Array(buf);return crypto.subtle.decrypt({name:'AES-GCM',iv:b.slice(0,12)},key,b.slice(12))}
+document.getElementById('f').onsubmit=async e=>{e.preventDefault();m.textContent='Opening…';
+  try{const base=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('p').value),'PBKDF2',false,['deriveKey']);
+    const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:SALT,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    const enc=await (await fetch('d.bin')).arrayBuffer();let html;
+    try{html=new TextDecoder().decode(await dec(key,enc))}catch(_){m.textContent='Wrong password.';return}
+    window.__AUD={};(async()=>{for(let i=1;i<=N;i++){try{const r=await fetch('a/'+String(i).padStart(2,'0')+'.bin');window.__AUD[i]=URL.createObjectURL(new Blob([await dec(key,await r.arrayBuffer())],{type:'audio/mpeg'}))}catch(_){}}})();
+    document.open();document.write(html);document.close();
+  }catch(err){m.textContent='Could not open: '+err.message}};
+</script></body></html>
